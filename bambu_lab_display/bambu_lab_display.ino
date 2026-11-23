@@ -1027,6 +1027,8 @@ void drawSettingsScreen() {
   drawButton(
     170, 280, 298, 34,
     "UPDATE", TFT_DARKGREEN);
+  drawMessageIcon();
+  drawSettingsIcon();
 }
 
 void drawMessagesScreen() {
@@ -1073,6 +1075,8 @@ void drawMessagesScreen() {
   drawButton(
     12, 280, 140, 34,
     "BACK", TFT_BLUE);
+  drawMessageIcon();
+  drawSettingsIcon();
 }
 
 
@@ -1316,6 +1320,8 @@ void drawKeyboard() {
   drawButton(167, 270, 90, 42, "DEL", TFT_RED);
   drawButton(264, 270, 90, 42, "CANCEL", TFT_ORANGE);
   drawButton(361, 270, 111, 42, "DONE", TFT_DARKGREEN);
+  drawMessageIcon();
+  drawSettingsIcon();
 }
 
 // =====================================================
@@ -1709,26 +1715,23 @@ void handleSettingsTouch(int x, int y) {
 // 24. TOUCHSCREEN INPUT
 // =====================================================
 
+
 void handleTouchInput() {
 
   bool touched = tft.getTouch(&touchX, &touchY);
 
   if (!touched) {
-
     touchWasPressed = false;
-
     return;
   }
 
-  // Process only the first touch event.
   if (touchWasPressed) {
     return;
   }
 
   touchWasPressed = true;
 
-  if (
-    millis() - lastTouchTime < TOUCH_DEBOUNCE) {
+  if (millis() - lastTouchTime < TOUCH_DEBOUNCE) {
     return;
   }
 
@@ -1739,45 +1742,46 @@ void handleTouchInput() {
   Serial.print(" Y: ");
   Serial.println(touchY);
 
+  // =========================================
+  // GLOBAL MESSAGE AND SETTINGS BUTTONS
+  // =========================================
 
-  if (screenMode == SCREEN_HOME) {
+  // Message button - accessible from every screen
+  if (touchX >= 380 && touchX <= 422 && touchY >= 0 && touchY <= 45) {
 
-    // Message icon
-    if (
-      touchX >= 380 && touchX <= 422 && touchY <= 45) {
-
-      drawMessagesScreen();
-    }
-
-    // Settings icon
-    else if (
-      touchX >= 425 && touchY <= 45) {
-
-      openSettings();
-    }
+    drawMessagesScreen();
+    return;
   }
 
-  else if (screenMode == SCREEN_SETTINGS) {
+  // Settings button - accessible from every screen
+  if (touchX >= 425 && touchX <= 475 && touchY >= 0 && touchY <= 45) {
 
-    handleSettingsTouch(
-      touchX,
-      touchY);
+    openSettings();
+    return;
+  }
+
+  // =========================================
+  // NORMAL SCREEN TOUCH HANDLING
+  // =========================================
+
+  if (screenMode == SCREEN_SETTINGS) {
+
+    handleSettingsTouch(touchX, touchY);
+
   }
 
   else if (screenMode == SCREEN_KEYBOARD) {
 
-    handleKeyboardTouch(
-      touchX,
-      touchY);
+    handleKeyboardTouch(touchX, touchY);
+
   }
 
   else if (screenMode == SCREEN_MESSAGES) {
 
-    handleMessagesTouch(
-      touchX,
-      touchY);
+    handleMessagesTouch(touchX, touchY);
   }
 }
+
 
 // =====================================================
 // 25. JSON FLOAT EXTRACTION
@@ -1839,8 +1843,8 @@ void resetPrintParameters() {
   partName = "No Active Print";
 
   // Force layer display refresh
-    lastCurrentLayer = -1;
-    lastTotalLayers = -1;
+  lastCurrentLayer = -1;
+  lastTotalLayers = -1;
 }
 
 //=====================
