@@ -39,7 +39,7 @@ public:
     {
       auto cfg = _bus_instance.config();
 
-      cfg.spi_host = HSPI_HOST;
+      cfg.spi_host = SPI3_HOST;
       cfg.spi_mode = 0;
       cfg.freq_write = 40000000;
       cfg.freq_read = 20000000;
