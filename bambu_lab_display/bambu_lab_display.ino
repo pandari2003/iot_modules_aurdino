@@ -175,6 +175,8 @@ unsigned long lastWifiRetry = 0;
 
 bool mqttAttempted = false;
 unsigned long lastMqttAttempt = 0;
+volatile bool mqttConnecting = false;
+volatile bool mqttStatusChanged = false;
 
 bool touchWasPressed = false;
 
@@ -1783,6 +1785,7 @@ void handleTouchInput() {
 }
 
 
+
 // =====================================================
 // 25. JSON FLOAT EXTRACTION
 // =====================================================
@@ -2150,23 +2153,11 @@ void mqttCallback(
 // 27. MQTT RECONNECTION
 // =====================================================
 
-void reconnectMQTT() {
+// =====================================================
+// 27. NON-BLOCKING MQTT CONNECTION
+// =====================================================
 
-  if (WiFi.status() != WL_CONNECTED) {
-    return;
-  }
-
-  if (
-    millis() - lastMqttAttempt < MQTT_RETRY_INTERVAL) {
-    return;
-  }
-
-  lastMqttAttempt = millis();
-  mqttAttempted = true;
-
-  client.setServer(
-    mqtt_server.c_str(),
-    mqtt_port);
+void mqttConnectionTask(void* parameter) {
 
   String reportTopic =
     "device/" + serial_num + "/report";
@@ -2177,19 +2168,22 @@ void reconnectMQTT() {
   String clientId =
     "WT32-Bambu-" + String(random(0xffff), HEX);
 
-  Serial.println(
-    "Connecting to Bambu Lab MQTT...");
+  Serial.println("[MQTT] Connecting in background...");
 
-  if (
-    client.connect(
-      clientId.c_str(),
-      mqtt_user.c_str(),
-      mqtt_pass.c_str())) {
+  client.setServer(
+    mqtt_server.c_str(),
+    mqtt_port);
 
-    Serial.println("MQTT Connected!");
+  bool connected = client.connect(
+    clientId.c_str(),
+    mqtt_user.c_str(),
+    mqtt_pass.c_str());
 
-    client.subscribe(
-      reportTopic.c_str());
+  if (connected) {
+
+    Serial.println("[MQTT] Connected!");
+
+    client.subscribe(reportTopic.c_str());
 
     String pushAllCmd =
       "{\"pushing\":{\"sequence_id\":\"0\",\"command\":\"pushall\",\"version\":1,\"push_target\":1}}";
@@ -2198,17 +2192,54 @@ void reconnectMQTT() {
       requestTopic.c_str(),
       pushAllCmd.c_str());
 
-    Serial.println(
-      "Pushall command sent!");
+    Serial.println("[MQTT] Pushall command sent!");
 
   } else {
 
-    Serial.print("MQTT Failed: ");
+    Serial.print("[MQTT] Connection failed: ");
     Serial.println(client.state());
   }
 
-  if (screenMode == SCREEN_HOME) {
-    updateStatusBar();
+  mqttConnecting = false;
+  mqttStatusChanged = true;
+
+  vTaskDelete(NULL);
+}
+
+
+void reconnectMQTT() {
+
+  if (WiFi.status() != WL_CONNECTED) {
+    return;
+  }
+
+  if (mqttConnecting || client.connected()) {
+    return;
+  }
+
+  if (millis() - lastMqttAttempt < MQTT_RETRY_INTERVAL) {
+    return;
+  }
+
+  lastMqttAttempt = millis();
+  mqttAttempted = true;
+
+  mqttConnecting = true;
+
+  BaseType_t result = xTaskCreatePinnedToCore(
+    mqttConnectionTask,
+    "MQTT_Connect",
+    8192,
+    NULL,
+    1,
+    NULL,
+    0);
+
+  if (result != pdPASS) {
+
+    mqttConnecting = false;
+
+    Serial.println("[MQTT] Task creation failed!");
   }
 }
 // =====================================================
@@ -2313,6 +2344,14 @@ void loop() {
   // =========================================
 
   handleTouchInput();
+  if (mqttStatusChanged) {
+
+    mqttStatusChanged = false;
+
+    if (screenMode == SCREEN_HOME) {
+      updateStatusBar();
+    }
+  }
   // =========================================
   // FAILED PRINT RESET AFTER 60 SECONDS
   // =========================================
@@ -2335,7 +2374,8 @@ void loop() {
   // PROCESS MQTT EVEN ON SETTINGS SCREEN
   // =========================================
 
-  if (client.connected()) {
+  // Process MQTT only when connection task is inactive
+  if (!mqttConnecting && client.connected()) {
     client.loop();
   }
 
@@ -2378,9 +2418,7 @@ void loop() {
   // =========================================
   // MQTT RECONNECTION
   // =========================================
-
-  if (!client.connected()) {
-
+  if (!mqttConnecting && !client.connected()) {
     reconnectMQTT();
   }
 
