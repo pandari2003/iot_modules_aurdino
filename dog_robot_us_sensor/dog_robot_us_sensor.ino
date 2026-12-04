@@ -1,420 +1,370 @@
-#include <Servo.h>
+#include <Wire.h>
+#include <Adafruit_PWMServoDriver.h>
 
-// Ultrasonic Sensor
-const int TRIG_PIN = 2;
-const int ECHO_PIN = 3;
+Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);
 
-//--------------- Servos ---------------//
-Servo hipFL, hipFR, hipBL, hipBR;
-Servo kneeFL, kneeFR, kneeBL, kneeBR;
+// Ultrasonic sensor pins and samples
+const int trigPin = 9;
+const int echoPin = 10;
+const int numSamples = 80;
 
-//--------------- Pins -----------------//
-const int HIP_FL_PIN   = 4;
-const int HIP_FR_PIN   = 5;
-const int HIP_BL_PIN   = 6;
-const int HIP_BR_PIN   = 7;
+// PCA9685 settings
+#define SERVOMIN 120
+#define SERVOMAX 550
+#define SERVO_FREQ 50
 
-const int KNEE_FL_PIN  = 8;
-const int KNEE_FR_PIN  = 9;
-const int KNEE_BL_PIN  = 10;
-const int KNEE_BR_PIN  = 11;
+#define NUM_SERVOS 8
 
-//------------ Current Position --------//
-int hipFLPos = 90;
-int hipFRPos = 90;
-int hipBLPos = 90;
-int hipBRPos = 90;
+// Global smooth movement settings
+#define MOVE_STEPS 20
 
-int kneeFLPos = 90;
-int kneeFRPos = 90;
-int kneeBLPos = 90;
-int kneeBRPos = 90;
+int SERVO_MOVE_DELAY = 100;  // Global speed control (ms)
 
-// Walking parameters
-// Left legs
-const int HIP_LEFT_FORWARD = 70;
-const int HIP_LEFT_BACK    = 110;
+#define WALK_DELAY 50
 
-// Right legs (mirror)
-const int HIP_RIGHT_FORWARD = 110;
-const int HIP_RIGHT_BACK    = 70;
+// Servo channels
+#define FL_HIP 0
+#define FL_KNEE 1
+#define FR_HIP 2
+#define FR_KNEE 3
+#define BL_HIP 4
+#define BL_KNEE 5
+#define BR_HIP 6
+#define BR_KNEE 7
 
-const int KNEE_UP   = 60;
-const int KNEE_DOWN = 90;
+// Current servo angles
+int currentAngle[8] = {
+  90, 90, 90, 90,
+  90, 90, 90, 90
+};
 
-const int STEP_DELAY  = 15;
-
-//------------- Smooth Move ------------//
-void moveServo(Servo &servo, int &current, int target)
-{
-  if (current < target)
-  {
-    while (current < target)
-    {
-      current++;
-      servo.write(current);
-      delay(15);
-    }
-  }
-  else
-  {
-    while (current > target)
-    {
-      current--;
-      servo.write(current);
-      delay(15);
-    }
-  }
-}
-
-void moveLeg(
-Servo &hip,
-Servo &knee,
-int &hipPos,
-int &kneePos,
-int hipTarget,
-int kneeTarget)
-{
-  while (hipPos != hipTarget || kneePos != kneeTarget)
-  {
-    if (hipPos < hipTarget) hipPos++;
-    if (hipPos > hipTarget) hipPos--;
-
-    if (kneePos < kneeTarget) kneePos++;
-    if (kneePos > kneeTarget) kneePos--;
-
-    hip.write(hipPos);
-    knee.write(kneePos);
-
-    delay(STEP_DELAY);
-  }
-}
-
-void moveTwoLegs(
-    Servo &hip1, Servo &knee1,
-    int &hipPos1, int &kneePos1,
-    int hipTarget1, int kneeTarget1,
-
-    Servo &hip2, Servo &knee2,
-    int &hipPos2, int &kneePos2,
-    int hipTarget2, int kneeTarget2)
-{
-    while (hipPos1 != hipTarget1 ||
-           kneePos1 != kneeTarget1 ||
-           hipPos2 != hipTarget2 ||
-           kneePos2 != kneeTarget2)
-    {
-        if (hipPos1 < hipTarget1) hipPos1++;
-        if (hipPos1 > hipTarget1) hipPos1--;
-
-        if (kneePos1 < kneeTarget1) kneePos1++;
-        if (kneePos1 > kneeTarget1) kneePos1--;
-
-        if (hipPos2 < hipTarget2) hipPos2++;
-        if (hipPos2 > hipTarget2) hipPos2--;
-
-        if (kneePos2 < kneeTarget2) kneePos2++;
-        if (kneePos2 > kneeTarget2) kneePos2--;
-
-        hip1.write(hipPos1);
-        knee1.write(kneePos1);
-
-        hip2.write(hipPos2);
-        knee2.write(kneePos2);
-
-        delay(STEP_DELAY);
-    }
-}
-void walkCycle()
-{
-    //===========================
-    // Phase 1
-    // Front Left + Back Right
-    //===========================
-
-    // Lift both legs
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, hipFLPos, KNEE_UP,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, hipBRPos, KNEE_UP);
-
-    // Swing forward
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, HIP_LEFT_FORWARD, KNEE_UP,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, HIP_RIGHT_FORWARD, KNEE_UP);
-
-    // Place on ground
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, HIP_LEFT_FORWARD, KNEE_DOWN,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, HIP_RIGHT_FORWARD, KNEE_DOWN);
-
-    //===========================
-    // Phase 2
-    // Front Right + Back Left
-    //===========================
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, hipFRPos, KNEE_UP,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, hipBLPos, KNEE_UP);
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, HIP_RIGHT_FORWARD, KNEE_UP,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, HIP_LEFT_FORWARD, KNEE_UP);
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, HIP_RIGHT_FORWARD, KNEE_DOWN,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, HIP_LEFT_FORWARD, KNEE_DOWN);
-
-    //===========================
-    // Return to neutral
-    //===========================
-
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, 90, KNEE_DOWN,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, 90, KNEE_DOWN);
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, 90, KNEE_DOWN,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, 90, KNEE_DOWN);
-}
-
-void walkCycleBackward()
-{
-    //===========================
-    // Phase 1
-    // Front Left + Back Right
-    //===========================
-
-    // Lift both legs
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, hipFLPos, KNEE_UP,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, hipBRPos, KNEE_UP);
-
-    // Swing backward
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, HIP_LEFT_BACK, KNEE_UP,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, HIP_RIGHT_BACK, KNEE_UP);
-
-    // Place on ground
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, HIP_LEFT_BACK, KNEE_DOWN,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, HIP_RIGHT_BACK, KNEE_DOWN);
-
-    //===========================
-    // Phase 2
-    // Front Right + Back Left
-    //===========================
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, hipFRPos, KNEE_UP,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, hipBLPos, KNEE_UP);
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, HIP_RIGHT_BACK, KNEE_UP,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, HIP_LEFT_BACK, KNEE_UP);
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, HIP_RIGHT_BACK, KNEE_DOWN,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, HIP_LEFT_BACK, KNEE_DOWN);
-
-    // Return to stand
-    moveTwoLegs(
-        hipFL, kneeFL, hipFLPos, kneeFLPos, 90, KNEE_DOWN,
-        hipBR, kneeBR, hipBRPos, kneeBRPos, 90, KNEE_DOWN);
-
-    moveTwoLegs(
-        hipFR, kneeFR, hipFRPos, kneeFRPos, 90, KNEE_DOWN,
-        hipBL, kneeBL, hipBLPos, kneeBLPos, 90, KNEE_DOWN);
-}
-//------------- Stand Pose -------------//
-void standPose()
-{
-  while (
-    hipFLPos != 90 ||
-    hipFRPos != 90 ||
-    hipBLPos != 90 ||
-    hipBRPos != 90 ||
-    kneeFLPos != 90 ||
-    kneeFRPos != 90 ||
-    kneeBLPos != 90 ||
-    kneeBRPos != 90)
-  {
-
-    if (hipFLPos > 90) hipFLPos--;
-    if (hipFRPos < 90) hipFRPos++;
-    if (hipBLPos > 90) hipBLPos--;
-    if (hipBRPos < 90) hipBRPos++;
-
-    if (kneeFLPos > 90) kneeFLPos--;
-    if (kneeFRPos < 90) kneeFRPos++;
-    if (kneeBLPos > 90) kneeBLPos--;
-    if (kneeBRPos < 90) kneeBRPos++;
-
-    hipFL.write(hipFLPos);
-    hipFR.write(hipFRPos);
-    hipBL.write(hipBLPos);
-    hipBR.write(hipBRPos);
-
-    kneeFL.write(kneeFLPos);
-    kneeFR.write(kneeFRPos);
-    kneeBL.write(kneeBLPos);
-    kneeBR.write(kneeBRPos);
-
-    delay(20);
-  }
-}
-
-//-------------- Sit Pose --------------//
-void sitPose()
-{
-  while (
-    hipFLPos != 140 ||
-    hipFRPos != 50 ||
-    hipBLPos != 140 ||
-    hipBRPos != 50 ||
-    kneeFLPos != 140 ||
-    kneeFRPos != 50 ||
-    kneeBLPos != 140 ||
-    kneeBRPos != 50)
-  {
-
-    if (hipFLPos < 140) hipFLPos++;
-    if (hipFRPos > 50) hipFRPos--;
-    if (hipBLPos < 140) hipBLPos++;
-    if (hipBRPos > 50) hipBRPos--;
-
-    if (kneeFLPos < 140) kneeFLPos++;
-    if (kneeFRPos > 50) kneeFRPos--;
-    if (kneeBLPos < 140) kneeBLPos++;
-    if (kneeBRPos > 50) kneeBRPos--;
-
-    hipFL.write(hipFLPos);
-    hipFR.write(hipFRPos);
-    hipBL.write(hipBLPos);
-    hipBR.write(hipBRPos);
-
-    kneeFL.write(kneeFLPos);
-    kneeFR.write(kneeFRPos);
-    kneeBL.write(kneeBLPos);
-    kneeBR.write(kneeBRPos);
-
-    delay(20);
-  }
-}
-
-void walkForward()
-{
-    // If the robot is sitting, stand up smoothly.
-    standPose();
-
-    // Walk forward.
-    for (int i = 0; i < 5; i++)
-    {
-        walkCycle();
-    }
-
-    // Finish in standing position.
-    standPose();
-}
-
-void walkBackward()
-{
-    standPose();
-
-    for (int i = 0; i < 5; i++)
-    {
-        walkCycleBackward();
-    }
-
-    standPose();
-}
-
-long getDistance()
-{
-  digitalWrite(TRIG_PIN, LOW);
+// =================================
+// ULTRASONIC SINGLE READING
+// =================================
+float getSingleDistance() {
+  digitalWrite(trigPin, LOW);
   delayMicroseconds(2);
 
-  digitalWrite(TRIG_PIN, HIGH);
+  digitalWrite(trigPin, HIGH);
   delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
 
-  digitalWrite(TRIG_PIN, LOW);
-
-  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
-
-  long distance = duration * 0.034 / 2;
-
-  return distance;
+  long duration = pulseIn(echoPin, HIGH);
+  return duration * 0.0343 / 2;
 }
-//--------------- Setup ----------------//
-void setup()
-{
+
+// =================================
+// ULTRASONIC AVERAGE READING
+// =================================
+float getAverageDistance() {
+  float totalDistance = 0;
+
+  for (int i = 0; i < numSamples; i++) {
+    totalDistance += getSingleDistance();
+    delay(10); // Short delay to prevent ultrasonic echoes from overlapping
+  }
+
+  return totalDistance / numSamples;
+}
+
+// =================================
+// ANGLE TO PULSE
+// =================================
+int angleToPulse(int angle) {
+
+  angle = constrain(angle, 0, 180);
+
+  return map(angle, 0, 180, SERVOMIN, SERVOMAX);
+}
+
+// =================================
+// SYNCHRONIZED SMOOTH MOVEMENT
+// =================================
+void fwdmoveAll(int target[]) {
+
+  int start[8];
+  int maxDistance = 0;
+
+  for (int i = 0; i < NUM_SERVOS; i++) {
+
+    target[i] = constrain(target[i], 0, 180);
+
+    start[i] = currentAngle[i];
+
+    int distance = abs(target[i] - start[i]);
+
+    if (distance > maxDistance) {
+      maxDistance = distance;
+    }
+  }
+
+  if (maxDistance == 0) return;
+
+  for (int step = 1; step <= MOVE_STEPS; step++) {
+
+    float t = (float)step / MOVE_STEPS;
+
+    // Smooth acceleration and deceleration
+    float smooth = t * t * (3.0 - 2.0 * t);
+
+    for (int i = 0; i < NUM_SERVOS; i++) {
+
+      int angle = round(
+        start[i] + (target[i] - start[i]) * smooth);
+
+      pwm.setPWM(i, 0, angleToPulse(angle));
+
+      currentAngle[i] = angle;
+    }
+
+    delay(SERVO_MOVE_DELAY);
+  }
+
+  for (int i = 0; i < NUM_SERVOS; i++) {
+
+    currentAngle[i] = target[i];
+
+    pwm.setPWM(i, 0, angleToPulse(target[i]));
+  }
+}
+
+// =================================
+// SYNCHRONIZED SMOOTH MOVEMENT
+// =================================
+void bwdmoveAll(int target[]) {
+
+  int start[8];
+  int maxDistance = 0;
+
+  for (int i = NUM_SERVOS; i >= 0; i--) {
+
+    target[i] = constrain(target[i], 0, 180);
+
+    start[i] = currentAngle[i];
+
+    int distance = abs(target[i] - start[i]);
+
+    if (distance > maxDistance) {
+      maxDistance = distance;
+    }
+  }
+
+  if (maxDistance == 0) return;
+
+  for (int step = 1; step <= MOVE_STEPS; step++) {
+
+    float t = (float)step / MOVE_STEPS;
+
+    // Smooth acceleration and deceleration
+    float smooth = t * t * (3.0 - 2.0 * t);
+
+    for (int i = NUM_SERVOS; i >= 0; i--) {
+
+      int angle = round(
+        start[i] + (target[i] - start[i]) * smooth);
+
+      pwm.setPWM(i, 0, angleToPulse(angle));
+
+      currentAngle[i] = angle;
+    }
+
+    delay(SERVO_MOVE_DELAY);
+  }
+
+  for (int i = NUM_SERVOS; i >= 0; i--) {
+
+    currentAngle[i] = target[i];
+
+    pwm.setPWM(i, 0, angleToPulse(target[i]));
+  }
+}
+
+// =================================
+// STANDING POSITION
+// =================================
+void Stand() {
+
+  int target[8] = {
+    90, 90,  // Front Left
+    90, 90,  // Front Right
+    80, 90,  // Back Left
+    90, 90   // Back Right
+  };
+
+  fwdmoveAll(target);
+}
+
+// =================================
+// WALK PHASE 1
+// FL + BR
+// =================================
+void fwdWalkPhase1() {
+
+  int target[8] = {
+    100, 100,  // Front Right
+    100, 100,  // Front Left
+    80, 80,    // Back Right
+    80, 70     // Back Left
+  };
+
+  fwdmoveAll(target);
+
+  delay(WALK_DELAY);
+}
+
+// =================================
+// WALK PHASE 2
+// FR + BL
+// =================================
+void fwdWalkPhase2() {
+
+  int target[8] = {
+    80, 80,    // Front Right
+    80, 80,    // Front Left
+    100, 100,  // Back Right
+    100, 90    // Back Left
+  };
+
+  fwdmoveAll(target);
+
+  delay(WALK_DELAY);
+}
+
+// =================================
+// CONTINUOUS DOG WALKING
+// =================================
+void fwdWalk() {
+  fwdWalkPhase2();
+  fwdWalkPhase1();
+}
+
+// =================================
+// SIT POSITION
+// =================================
+void Sit() {
+
+  int target[8] = {
+    130, 20,
+    50, 150,
+    130, 20,
+    50, 150
+  };
+
+  fwdmoveAll(target);
+}
+
+// =================================
+// WALK PHASE 1
+// FL + BR
+// =================================
+void bwdWalkPhase1() {
+
+  int target[8] = {
+    110, 100,  // Front Right
+    100, 90,   // Front Left
+    80, 85,    // Back Right
+    70, 90     // Back Left
+  };
+
+  bwdmoveAll(target);
+
+  delay(WALK_DELAY);
+}
+
+// =================================
+// WALK PHASE 2
+// FR + BL
+// =================================
+void bwdWalkPhase2() {
+
+  int target[8] = {
+    90, 80,    // Front Right
+    80, 70,    // Front Left
+    110, 100,  // Back Right
+    100, 80    // Back Left
+  };
+
+  bwdmoveAll(target);
+
+  delay(WALK_DELAY);
+}
+
+// =================================
+// CONTINUOUS DOG WALKING
+// =================================
+void bwdWalk() {
+  bwdWalkPhase1();
+  bwdWalkPhase2();
+}
+
+// =================================
+// SETUP
+// =================================
+void setup() {
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
   Serial.begin(115200);
 
-  hipFL.attach(HIP_FL_PIN);
-  hipFR.attach(HIP_FR_PIN);
-  hipBL.attach(HIP_BL_PIN);
-  hipBR.attach(HIP_BR_PIN);
+  Wire.begin();
 
-  kneeFL.attach(KNEE_FL_PIN);
-  kneeFR.attach(KNEE_FR_PIN);
-  kneeBL.attach(KNEE_BL_PIN);
-  kneeBR.attach(KNEE_BR_PIN);
+  pwm.begin();
 
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
+  pwm.setOscillatorFrequency(27000000);
 
-  hipFL.write(90);
-  hipFR.write(90);
-  hipBL.write(90);
-  hipBR.write(90);
-
-  kneeFL.write(90);
-  kneeFR.write(90);
-  kneeBL.write(90);
-  kneeBR.write(90);
-
-  Serial.println("Robot Dog Started");
-  Serial.println("Initial State: STAND");
-}
-
-//---------------- Loop ----------------//
-void loop()
-{
-  long distance = getDistance();
-
-  Serial.print("Distance = ");
-  Serial.print(distance);
-  Serial.println(" cm");
-
-  if(distance > 20)
-  {
-    Serial.println("Action : WALK FORWARD");
-
-    walkForward();
-  }
-  else if(distance < 20 && distance > 10 )
-  {
-    Serial.println("Action : STAND");
-
-    walkBackward();
-
-    delay(500);
-  }
-  else if(distance <10 && distance >5)
-  {
-    Serial.println("Action : WALK BACKWARD");
-
-    standPose();
-
-    delay(1000);
-  }
-  else if(distance <5)
-  {
-    Serial.println("Action : SIT");
-
-    sitPose();
-
-    delay(1000);
-  }
+  pwm.setPWMFreq(SERVO_FREQ);
 
   delay(100);
+
+  Stand();
+
+  Serial.println("DOG ROBOT READY");
+}
+
+// =================================
+// LOOP
+// =================================
+void loop() {
+
+  float averageDistance = getAverageDistance();
+
+  
+
+   if (averageDistance < 15.0) {
+    // Below 15 cm: Stand, delay(10), walk backward
+      //  Serial.println("Stand");
+      //  Stand();
+   // delay(10);
+     Serial.println("back walk");
+     bwdWalk();
+   //  delay(10);
+   
+  } 
+  else if (averageDistance >= 15.0 && averageDistance <= 25.0) {
+    // 15 to 25 cm: Sit
+    Serial.println("sit");
+    Sit();
+   // delay(10);
+    
+  } 
+  else if (averageDistance > 25.0 && averageDistance <= 80.0) {
+    // 25 to 80 cm (covers both 25-50 cm and 50-80 cm): Stand
+    Serial.println("Stand");
+    Stand();
+   // delay(10);
+    
+  } 
+  else if (averageDistance > 80.0) {
+    // Above 80 cm: Stand, delay(10), walk forward
+   // Serial.println("Stand");
+   // Stand();
+   // delay(10);
+    Serial.println("forword walk");
+    fwdWalk();
+  //  delay(10);
+    
+  }
+
+  //delay(10);
 }
