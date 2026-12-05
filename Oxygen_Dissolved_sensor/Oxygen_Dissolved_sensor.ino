@@ -123,3 +123,83 @@ void loop() {
   // Update continuously every 5 seconds
   delay(4750);
 }
+/*
+on air
+
+00:58:21.772 -> Dissolved Oxygen : 5.67 mg/L
+00:58:21.804 -> DO Saturation    : 74.5 %
+00:58:21.835 -> Water Temperature: 29.39 °C
+00:58:22.109 -> Salinity Setting : 0.0 %
+00:58:22.140 -> Atm. Pressure    : 101.33 kPa
+00:58:26.840 -> ========================================
+00:58:26.905 -> Dissolved Oxygen : 5.71 mg/L
+00:58:26.937 -> DO Saturation    : 75.0 %
+00:58:26.968 -> Water Temperature: 29.36 °C
+00:58:27.240 -> Salinity Setting : 0.0 %
+00:58:27.273 -> Atm. Pressure    : 101.33 kPa
+00:58:31.972 -> ========================================
+00:58:32.036 -> Dissolved Oxygen : 5.73 mg/L
+00:58:32.068 -> DO Saturation    : 75.2 %
+00:58:32.101 -> Water Temperature: 29.34 °C
+00:58:32.347 -> Salinity Setting : 0.0 %
+00:58:32.379 -> Atm. Pressure    : 101.33 kPa
+00:58:37.098 -> ========================================
+00:58:37.162 -> Dissolved Oxygen : 5.75 mg/L
+00:58:37.194 -> DO Saturation    : 75.5 %
+00:58:37.227 -> Water Temperature: 29.31 °C
+00:58:37.505 -> Salinity Setting : 0.0 %
+00:58:37.505 -> Atm. Pressure    : 101.33 kPa
+00:58:42.239 -> ========================================
+00:58:42.304 -> Dissolved Oxygen : 5.76 mg/L
+00:58:42.335 -> DO Saturation    : 75.6 %
+00:58:42.367 -> Water Temperature: 29.34 °C
+00:58:42.609 -> Salinity Setting : 0.0 %
+00:58:42.641 -> Atm. Pressure    : 101.33 kPa
+00:58:47.373 -> ========================================
+00:58:47.437 -> Dissolved Oxygen : 5.78 mg/L
+00:58:47.469 -> DO Saturation    : 75.8 %
+00:58:47.501 -> Water Temperature: 29.29 °C
+00:58:47.740 -> Salinity Setting : 0.0 %
+00:58:47.772 -> Atm. Pressure    : 101.33 kPa
+
+cold water                                                                                                                                               
+
+01:04:33.381 -> Water Temperature: 27.00 °C
+01:04:33.617 -> Salinity Setting : 0.0 %
+01:04:33.650 -> Atm. Pressure    : 101.33 kPa
+01:04:38.369 -> ========================================
+01:04:38.433 -> Dissolved Oxygen : 5.94 mg/L
+01:04:38.465 -> DO Saturation    : 74.8 %
+01:04:38.497 -> Water Temperature: 27.00 °C
+01:04:38.766 -> Salinity Setting : 0.0 %
+01:04:38.798 -> Atm. Pressure    : 101.33 kPa
+01:04:43.520 -> ========================================
+01:04:43.584 -> Dissolved Oxygen : 5.95 mg/L
+01:04:43.615 -> DO Saturation    : 74.9 %
+01:04:43.649 -> Water Temperature: 26.95 °C
+01:04:43.883 -> Salinity Setting : 0.0 %
+01:04:43.914 -> Atm. Pressure    : 101.33 kPa
+01:04:48.635 -> ========================================
+01:04:48.698 -> Dissolved Oxygen : 5.96 mg/L
+01:04:48.731 -> DO Saturation    : 74.9 %
+01:04:48.762 -> Water Temperature: 26.91 °C
+01:04:49.018 -> Salinity Setting : 0.0 %
+01:04:49.049 -> Atm. Pressure    : 101.33 kPa
+01:04:53.785 -> ========================================
+01:04:53.821 -> Dissolved Oxygen : 5.95 mg/L
+01:04:53.854 -> DO Saturation    : 74.8 %
+01:04:53.886 -> Water Temperature: 26.91 °C
+01:04:54.151 -> Salinity Setting : 0.0 %
+01:04:54.181 -> Atm. Pressure    : 101.33 kPa
+01:04:58.901 -> ========================================
+01:04:58.967 -> Dissolved Oxygen : 5.96 mg/L
+01:04:58.998 -> DO Saturation    : 74.8 %
+01:04:59.030 -> Water Temperature: 26.86 °C
+01:04:59.300 -> Salinity Setting : 0.0 %
+01:04:59.300 -> Atm. Pressure    : 101.33 kPa
+
+
+
+
+
+*/
