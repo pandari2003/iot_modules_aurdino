@@ -1,3 +1,11 @@
+/*
+-> WiFi SSID: Telezer_J
+-> WiFi PWD:*********
+-> MQTT Server: 192.168.29.146
+-> MQTT Port: 8883
+-> MQTT User: bblp
+-> Printer Serial: 00M09D510200483
+*/
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
@@ -193,6 +201,16 @@ bool screenUpdatePending = false;
 unsigned long lastScreenUpdate = 0;
 
 const unsigned long SCREEN_REFRESH_INTERVAL = 300;
+
+// =========================================
+// AUTOMATIC DISPLAY SLEEP
+// =========================================
+
+bool displaySleeping = false;
+
+unsigned long readyModeStartTime = 0;
+
+const unsigned long DISPLAY_SLEEP_TIMEOUT = 3UL * 60UL * 1000UL;
 
 // =====================================================
 // 6. TOUCHSCREEN SETTINGS VARIABLES
@@ -629,17 +647,17 @@ void updateScreen() {
   if (
     currentLayer != lastCurrentLayer || totalLayers != lastTotalLayers) {
 
-    tft.fillRect(140, 55, 150, 45, TFT_BLACK);
+    tft.fillRect(145, 55, 125, 45, TFT_BLACK);
 
-    tft.setTextDatum(TL_DATUM);
+    tft.setTextDatum(MC_DATUM);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.setTextSize(2);
     tft.setTextPadding(0);
 
     String layerText =
-      "Layer " + String(currentLayer) + " / " + String(totalLayers);
+      "Lyr " + String(currentLayer) + " / " + String(totalLayers);
 
-    tft.drawString(layerText, 140, 72);
+    tft.drawString(layerText, 207, 77);
 
     lastCurrentLayer = currentLayer;
     lastTotalLayers = totalLayers;
@@ -1726,7 +1744,35 @@ void handleTouchInput() {
     touchWasPressed = false;
     return;
   }
+  // =========================================
+  // WAKE DISPLAY WHEN TOUCHED
+  // =========================================
 
+  if (displaySleeping) {
+
+    tft.setBrightness(255);
+
+    displaySleeping = false;
+
+    readyModeStartTime = millis();
+
+    touchWasPressed = true;
+    lastTouchTime = millis();
+
+    screenFirstDraw = true;
+    lastRenderedState = (UIState)-1;
+    lastStatusDrawn = "";
+
+    drawStaticUI();
+
+    updateStatusBar();
+
+    updateScreen();
+
+    Serial.println("[DISPLAY] Woken by touchscreen.");
+
+    return;
+  }
   if (touchWasPressed) {
     return;
   }
@@ -2276,6 +2322,58 @@ void startWiFiConnection() {
 
   Serial.println("[WiFi] Connection started in background.");
 }
+// =========================================
+// AUTOMATIC READY MODE DISPLAY SLEEP
+// =========================================
+
+
+void manageReadyDisplaySleep() {
+
+  // Check whether the display is in READY mode
+  bool readyMode =
+    screenMode == SCREEN_HOME && currentUIState == STATE_IDLE;
+
+  // If printer leaves READY mode, reset timer
+  if (!readyMode) {
+
+    readyModeStartTime = 0;
+
+    // Automatically wake when printing starts
+    if (displaySleeping) {
+
+      tft.setBrightness(255);
+      displaySleeping = false;
+
+      screenFirstDraw = true;
+      lastRenderedState = (UIState)-1;
+      lastStatusDrawn = "";
+
+      drawStaticUI();
+      updateStatusBar();
+      updateScreen();
+
+      Serial.println("[DISPLAY] Awake - READY mode ended.");
+    }
+
+    return;
+  }
+
+  // Start READY mode timer
+  if (readyModeStartTime == 0) {
+    readyModeStartTime = millis();
+    Serial.println("[DISPLAY] READY timer started.");
+  }
+
+  // Sleep after configured timeout
+  if (!displaySleeping && millis() - readyModeStartTime >= DISPLAY_SLEEP_TIMEOUT) {
+
+    tft.setBrightness(0);
+    displaySleeping = true;
+
+    Serial.println("[DISPLAY] Sleeping after timeout.");
+  }
+}
+
 // =====================================================
 // 28. SETUP
 // =====================================================
@@ -2344,6 +2442,10 @@ void loop() {
   // =========================================
 
   handleTouchInput();
+
+  // AUTOMATIC DISPLAY SLEEP CONTROL
+  manageReadyDisplaySleep();
+
   if (mqttStatusChanged) {
 
     mqttStatusChanged = false;
