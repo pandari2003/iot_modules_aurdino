@@ -15,7 +15,7 @@ extern WebServer server;
 WiFiClientSecure client;
 
 /************ PINS delarare ************/
-#define OUT_L1 
+#define OUT_L1 38
 #define OUT_L2 37
 #define OUT_L3 36
 #define OUT_L4 35
