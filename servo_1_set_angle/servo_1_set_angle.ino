@@ -10,7 +10,7 @@ void setup() {
   myServo.write(90); // Initial position
   
   Serial.println("=== Arduino Uno MG995 Control ===");
-  Serial.println("Enter angle (0-190):");
+  Serial.println("Enter angle (0-180):");
 }
 
 void loop() {
@@ -23,7 +23,7 @@ void loop() {
       
       int angle = Serial.parseInt(); 
       
-      if (angle >= 0 && angle <= 190) {
+      if (angle >= 0 && angle <= 180) {
         Serial.print("SUCCESS: Set position to -> [ ");
         Serial.print(angle); 
         Serial.println(" ]");
