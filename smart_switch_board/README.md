@@ -1,81 +1,227 @@
 # projects
 
+ # 🏠 Home Automation Smart Switch Board – Firebase 4.1
+
+An IoT-based Smart Home Automation System built using ESP32, Firebase, WiFi connectivity, and touch-based switch control. This project allows users to control electrical appliances remotely and monitor their status through Firebase.
+
+## 📌 Project Overview
+
+The Smart Switch Board is designed to automate home electrical appliances using an ESP32 microcontroller.
+
+The system integrates Firebase for real-time communication, allowing users to control connected appliances remotely. It also includes a WiFi configuration system that allows users to connect the device to a WiFi router and change network credentials without modifying the firmware.
+
+## ✨ Features
+
+- **ESP32-Based Control:** Controls multiple electrical appliances using an ESP32.
+- **Touch Switch Control:** Manual appliance control using touch sensors.
+- **Firebase Integration:** Real-time communication between the ESP32 and Firebase.
+- **WiFi Configuration:** Configure WiFi credentials through a web-based interface.
+- **Access Point (AP) Mode:** ESP32 creates its own WiFi hotspot for initial configuration.
+- **Station (STA) Mode:** Connects to an available WiFi router.
+- **AP + STA Mode:** Keeps the configuration hotspot active while connected to the router.
+- **WiFi Credential Storage:** Saves SSID and password in ESP32 Preferences (NVS).
+- **Router Reconfiguration:** Change WiFi network credentials through the ESP32 configuration webpage.
+- **Device Control Web Server:** Provides a local web interface for device control.
+- **Current Monitoring:** Monitors electrical current using a current sensor.
+- **Automatic WiFi Reconnection:** Supports reconnection when WiFi connectivity is interrupted.
+
+## 🛠️ Hardware Requirements
+
+| Component | Purpose |
+|---|---|
+| ESP32 Development Board | Main controller |
+| Touch Sensors | Manual switch input |
+| Relay Modules | Appliance switching |
+| Current Sensor | Electrical current monitoring |
+| Power Supply | ESP32 and circuit power |
+| Connecting Wires | Hardware interfacing |
+
 <img width="1536" height="1024" alt="Smart Touch Switch Board Concept" src="https://github.com/user-attachments/assets/b62f0205-c155-4b1f-8d65-e9e31501d655" />
+
+*Note: Confirm the exact relay, touch sensor, current sensor and power supply models according to your hardware implementation.*
+
+## 💻 Software Requirements
+
+- Arduino IDE
+- ESP32 Board Package
+- C/C++ Programming
+- Firebase
+- WiFi Library
+- WebServer Library
+- Preferences Library
+
+## 📚 Arduino Libraries
+
+The project uses the following libraries:
+
+- `WiFi.h`
+- `WebServer.h`
+- `Preferences.h`
+- `WiFiClientSecure.h`
+- Firebase library used in the firmware
+
+Install the required libraries and configure the ESP32 board package before compiling.
+
+## 📡 WiFi Configuration System
+
+The project supports AP + STA WiFi operation.
+
+### 1. Access Point Mode
+
+When WiFi credentials are unavailable or the saved router cannot be reached, the ESP32 creates its own WiFi hotspot.
+
+| Parameter | Value |
+|---|---|
+| WiFi SSID | ESP-Setup |
+| Password | 12345678 |
+| Default AP IP | 192.168.4.1 |
+
+Connect your mobile phone or laptop to the ESP-Setup network.
+
+Open the following address in a browser:
+
+`http://192.168.4.1`
+
+### 2. WiFi Network Selection
+
+The configuration webpage scans available WiFi networks and displays them in a dropdown list.
+
+1. Select the required WiFi network.
+2. Enter the WiFi password.
+3. Press Connect.
+4. ESP32 saves the credentials in Preferences (NVS).
+5. ESP32 connects to the selected router.
+
+### 3. AP + STA Operation
+
+After successful connection, both WiFi interfaces remain active.
+
+- AP Mode: Used for WiFi configuration.
+- STA Mode: Used for router connectivity and Firebase communication.
+
+The configuration hotspot remains available, allowing users to change the router credentials whenever required.
+
+### 4. IP Address Access
+
+| Interface | Purpose |
+|---|---|
+| AP IP – 192.168.4.1 | WiFi configuration |
+| STA IP – Router assigned IP | Device control webpage |
+
+The STA IP address can be checked through the Arduino Serial Monitor.
 
 <img width="1919" height="1079" alt="Screenshot 2026-12-12 054817" src="https://github.com/user-attachments/assets/1e8a8a1c-1f01-4d91-8621-c005848ef62e" />
 
+## 🔥 Firebase Integration
 
- ⚡ Smart IoT Touch Switchboard & Load Controller (ESP32 + Cloud Sync)
+Firebase is used for communication between the ESP32 and the home automation system.
 
-An intelligent, hybrid IoT power management and home automation system built on the ESP32-S3/C3 architecture. This firmware bridges capacitive/tactile wall switches, a local embedded web dashboard, and real-time cloud synchronization via Firebase Realtime Database, complete with hardware-level current sensing and overload protection.
+Main functionalities include:
 
-🖥️ Product Design & Live Control Interface
+- Sending device status updates.
+- Reading appliance control commands.
+- Updating switch states.
+- Synchronizing device information.
+- Monitoring connected device data.
 
+Firebase configuration credentials must be added before uploading the firmware.
 
-Hardware Concept (6 Touch Switches + 2 Smart Sockets)
+## ⚙️ Project Working Principle
 
+1. ESP32 initializes the connected hardware.
+2. Reads previously saved WiFi credentials from Preferences.
+3. Attempts to connect to the configured router.
+4. Starts AP mode if WiFi connection fails.
+5. Provides a web-based WiFi configuration page.
+6. Saves new WiFi credentials when submitted.
+7. Connects to the selected router.
+8. Maintains AP + STA connectivity.
+9. Communicates with Firebase.
+10. Controls appliances through touch inputs and remote commands.
+11. Monitors electrical current and updates device information.
 
-Web & Mobile Control Dashboard
+## 📂 Project Structure
 
+```text
+Home-automation-smart-switch-board/
+│
+├── smartboard_Firebase_4_1/
+│   │
+│   ├── smartboard_Firebase_4_1.ino
+│   ├── wifi_manager.h
+│   ├── device_controle.h
+│   │
+│   └── README.md
+│
+└── README.md
+```
 
-🚀 Executive Summary (Value Proposition)
+*File names and folder structure should be adjusted to match the actual repository.*
 
-Traditional smart switches fail when internet connectivity drops, lack granular speed control for inductive loads (fans), and offer no built-in circuit protection.
-This solution solves all three challenges in a compact 14 cm × 5 cm × 5 cm footprint:
-• Zero-Latency Hybrid Control: Seamless synchronization across physical touch switches, local Wi-Fi web UI, and global cloud access.
-• 8-Channel Load + 2-Fan Architecture: Controls 8 independent outputs (6 touch switches + 2 smart plug sockets) alongside 2 dedicated PWM variable-speed fan channels.
-• Active Overload Protection: Integrated real-time current monitoring (ACS712) with an automated 2.0A safety cutoff to prevent electrical fires and appliance damage.
-• Conflict-Free State Synchronization: Custom queue management and debounce delays prevent race conditions between local manual overrides and cloud commands.
+## 🚀 Installation and Setup
 
-🏗️ System Architecture & How It Works
+### Step 1: Clone the Repository
 
-The system operates on a 3-Layer Hybrid Architecture:
+```bash
+git clone https://github.com/Pandarikuntun/Home-automation-smart-switch-board.git
+```
 
-1. Edge Hardware Layer (ESP32 Firmware)
+### Step 2: Open the Project
 
-• 8 Independent Load Channels (OUT_L1 – OUT_L8): Controls 6 lighting/appliance switches and 2 universal plug sockets via digital GPIO pins paired with 8 physical touch/push inputs (BTN_L1 – BTN_L8).
-• 2 PWM Fan Controllers (OUT_F1, OUT_F2): Uses ESP32 LEDC hardware PWM (5kHz, 8-bit resolution, 0–255 duty cycle) paired with step inputs (BTN_F1, BTN_F2) that cycle through 4 speed presets (0%, 25%, 50%, 75%, 100%).
-• Safety & Current Sensing (SENSOR_PIN): Continuously samples an ACS712 (5A) Hall-effect current sensor via the 12-bit ADC (0–4095). If current draw exceeds CURRENT_LIMIT (2.0A), overloadActive triggers to protect the circuit.
+Open the `smartboard_Firebase_4_1` folder in Arduino IDE.
 
-2. State Synchronization & Anti-Conflict Engine
+### Step 3: Configure Firebase
 
-To prevent the cloud database from overwriting a user's physical touch input (and vice versa), the firmware implements a custom state-management pipeline:
-• Local Priority Lock (LOCAL_CONTROL_DELAY): When a physical switch is touched, localControlActive temporarily pauses cloud polling so the hardware state takes immediate precedence.
-• Outbound Update Queue (UpdateQueue): Local state changes are pushed into a FIFO queue (queue[10]) and transmitted asynchronously to Firebase via HTTPS PUT requests, ensuring no inputs are lost during network latency.
-• Fast JSON Polling (firebaseReadFast): Fetches the entire /device.json state tree in a single HTTP GET payload and parses it using ArduinoJson (StaticJsonDocument<512>), updating all 8 relays and 2 PWM channels simultaneously.
+Add your Firebase project configuration and required authentication details to the firmware.
 
-3. Cloud & User Interface Layer
+Do not upload private API keys, passwords, or authentication tokens to a public repository.
 
-• Embedded Web Server (WebServer): The ESP32 serves a responsive, dark-mode HTML5/CSS3 control panel directly from flash memory (PROGMEM raw literal).
-• Real-Time Cloud Backend: Integrates the Firebase JS SDK (v10.7.1) directly into the web interface, allowing users to toggle switches and adjust fan sliders from anywhere in the world with real-time database persistence.
+### Step 4: Select ESP32 Board
 
-📌 Hardware Pinout Configuration
+Select the appropriate ESP32 development board and COM port in Arduino IDE.
 
+### Step 5: Upload Firmware
 
-Function	GPIO Pins	Description
-Load Outputs (Switches 1–6 & Sockets 7–8)
-	38, 37, 36, 35, 39, 40, 41, 42	Digital outputs driving relay modules or TRIACs
-Touch / Physical Inputs (1–8)
-	17, 18, 8, 3, 16, 15, 7, 6	Active-LOW tactile/capacitive wall switch inputs
-PWM Fan Outputs (1–2)
-	1, 21	5kHz 8-bit PWM signals for fan speed controllers
-Fan Speed Step Inputs (1–2)
-	4, 5	Cycles fan speed across 4 discrete steps
-Current Sensor (ACS712)
-	0 (ADC)	Analog input monitoring real-time load amperage
+Compile and upload the firmware to the ESP32.
 
+### Step 6: Configure WiFi
 
-🛠️ Tech Stack
+Connect to the ESP-Setup hotspot and open `http://192.168.4.1` to configure your router connection.
 
-• Microcontroller: ESP32 Series (ESP32-S3 / C3 compatible)
-• Firmware Framework: C++ / Arduino Core for ESP32
-• Libraries: WiFi.h, WiFiClientSecure.h, HTTPClient.h, WebServer.h, ArduinoJson.h
-• Frontend: HTML5, CSS3 Grid, Vanilla ES6 JavaScript
-• Cloud & Database: Google Firebase Realtime Database (REST API + JS Modular SDK)
+### Step 7: Start Home Automation
 
-📈 Roadmap & Scalability
+Once connected, access the device through its router-assigned IP address and use the configured Firebase communication.
 
-• [ ] MQTT / Server-Sent Events (SSE): Upgrade REST polling to persistent TLS streams for sub-50ms global response times and 80% lower bandwidth usage.
-• [ ] Energy Analytics Dashboard: Log historical wattage and kWh consumption per channel to the cloud for energy-saving insights.
+## 🔒 Security Considerations
+
+- Avoid publishing WiFi passwords.
+- Never commit Firebase authentication tokens or private credentials.
+- Use appropriate relay isolation and electrical protection.
+- Restrict access to the configuration interface where necessary.
+- Use secure authentication for remote device control.
+
+## 🔮 Future Improvements
+
+- Mobile application integration.
+- Energy consumption monitoring.
+- Appliance scheduling and automation.
+- Improved WiFi configuration interface.
+- Network failure recovery.
+- Multiple-user access management.
+- Enhanced device security.
+
+## 👨‍💻 Author
+
+**K. Pandari**
+
+Embedded Systems Engineer | IoT Developer
+
+**Project:** Home Automation Smart Switch Board
+
+**Repository:** [Home Automation Smart Switch Board](https://github.com/Pandarikuntun/Home-automation-smart-switch-board)
+
+---
+
+⭐ If you find this project useful, consider giving the repository a star! the cloud for energy-saving insights.
 • [ ] Matter / HomeKit / Alexa Integration: Expose endpoints for native voice-assistant ecosystems.
 • [ ] Custom PCB & BIS/CE Certification: Transition from modular dev-boards to a single-enclosure PCB ready for mass manufacturing.
