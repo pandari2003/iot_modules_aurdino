@@ -163,7 +163,7 @@ Home-automation-smart-switch-board/
 ### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/Pandarikuntun/Home-automation-smart-switch-board.git
+git clone https://github.com/Pandarikuntun/Home-automation-smart-switch-boar.git
 ```
 
 ### Step 2: Open the Project
@@ -218,7 +218,7 @@ Embedded Systems Engineer | IoT Developer
 
 **Project:** Home Automation Smart Switch Board
 
-**Repository:** [Home Automation Smart Switch Board](https://github.com/Pandarikuntun/Home-automation-smart-switch-board)
+**Repository:** [Home Automation Smart Switch Board](https://github.com/Pandarikuntun/Home-automation-smart-switch-boar)
 
 ---
 
