@@ -212,6 +212,15 @@ unsigned long readyModeStartTime = 0;
 
 const unsigned long DISPLAY_SLEEP_TIMEOUT = 3UL * 60UL * 1000UL;
 
+// =====================================
+// OTA UPDATE CONFIGURATION
+// =====================================
+
+#define OTA_HOSTNAME "BambuLab_Display"
+#define OTA_PASSWORD "Telezer@123"
+
+bool otaStarted = false;
+
 // =====================================================
 // 6. TOUCHSCREEN SETTINGS VARIABLES
 // =====================================================
@@ -661,8 +670,7 @@ void updateScreen() {
 
     lastCurrentLayer = currentLayer;
     lastTotalLayers = totalLayers;
-  }
-
+  
   // =========================================
   // PROGRESS BAR
   // =========================================
@@ -2374,6 +2382,44 @@ void manageReadyDisplaySleep() {
   }
 }
 
+void setupOTA() {
+
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi not connected. OTA waiting...");
+    return;
+  }
+
+  ArduinoOTA.setHostname(OTA_HOSTNAME);
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+
+  ArduinoOTA.onStart([]() {
+    Serial.println("OTA Update Started");
+  });
+
+  ArduinoOTA.onEnd([]() {
+    Serial.println("\nOTA Update Completed");
+  });
+
+  ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+    if (total > 0) {
+      Serial.printf("OTA Progress: %u%%\r",
+                    (progress * 100) / total);
+    }
+  });
+
+  ArduinoOTA.onError([](ota_error_t error) {
+    Serial.printf("OTA Error: %u\n", error);
+  });
+
+  ArduinoOTA.begin();
+
+  otaStarted = true;
+
+  Serial.println("OTA Ready");
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+}
+
 // =====================================================
 // 28. SETUP
 // =====================================================
@@ -2426,7 +2472,7 @@ void setup() {
   lastMqttAttempt = millis() - MQTT_RETRY_INTERVAL;
 
   showStatusBar("WIFI CONNECTING...", TFT_ORANGE);
-
+setupOTA();
   updateScreen();
 
   Serial.println("[SYSTEM] Startup complete.");
@@ -2445,7 +2491,16 @@ void loop() {
 
   // AUTOMATIC DISPLAY SLEEP CONTROL
   manageReadyDisplaySleep();
+if (WiFi.status() == WL_CONNECTED) {
 
+  if (!otaStarted) {
+    setupOTA();
+  }
+
+  if (otaStarted) {
+    ArduinoOTA.handle();
+  }
+}
   if (mqttStatusChanged) {
 
     mqttStatusChanged = false;

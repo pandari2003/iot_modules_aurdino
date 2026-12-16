@@ -15,28 +15,28 @@ extern WebServer server;
 WiFiClientSecure client;
 
 /************ PINS delarare ************/
-#define OUT_L1 38
-#define OUT_L2 37
-#define OUT_L3 36
-#define OUT_L4 35
-#define OUT_L5 39
-#define OUT_L6 40
-#define OUT_L7 41
-#define OUT_L8 42
+#define OUT_L1 8
+#define OUT_L2 7
+#define OUT_L3 6
+#define OUT_L4 5
+//#define OUT_L5 39
+//#define OUT_L6 40
+//#define OUT_L7 41
+//#define OUT_L8 42
 
-#define BTN_L1 17
-#define BTN_L2 18
-#define BTN_L3 8
-#define BTN_L4 3
-#define BTN_L5 16
-#define BTN_L6 15
-#define BTN_L7 7
-#define BTN_L8 6
+#define BTN_L1 1
+#define BTN_L2 2
+#define BTN_L3 3
+#define BTN_L4 4
+///#define BTN_L5 16
+//#define BTN_L6 15
+//#define BTN_L7 7
+//#define BTN_L8 6
 
-#define OUT_F1  1
+#define OUT_F1  9
 #define OUT_F2  21
 
-#define BTN_F1 4
+#define BTN_F1 10
 #define BTN_F2 5
 
 #define TOTAL_OUT_L 8

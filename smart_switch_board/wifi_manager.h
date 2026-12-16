@@ -20,18 +20,20 @@ String savedSSID, savedPASS;
 
 // configuration
 
-void startConfigServer() {
-  if (serverStarted)
-    return;
+void startConfigServer()
+{
+    server.stop();
+    delay(200);
 
-  server.on("/", handleConfig);
-  server.on("/save", handleSave);
-  server.onNotFound(handleNotFound);
+    serverStarted = false;
 
-  server.begin();
-  serverStarted = true;
+    server.on("/", handleConfig);
+    server.on("/save", handleSave);
+    server.onNotFound(handleNotFound);
 
-  Serial.println("Configuration Web Server Started");
+    server.begin();
+
+    serverStarted = true;
 }
 
 /************ WIFI PAGE ************/
@@ -175,41 +177,46 @@ bool connectWiFi() {
 
   while (WiFi.status() != WL_CONNECTED) {
 
-    server.handleClient();   // Keep AP webpage responsive
-
+    server.handleClient();
+    
     if (millis() - start > WIFI_TIMEOUT) {
 
-        Serial.println("\nWiFi Failed");
+      Serial.println("\nWiFi Failed");
 
-        WiFi.disconnect();
-        delay(100);
+      // Keep only AP mode
+      WiFi.disconnect();
+      delay(300);
 
-        WiFi.mode(WIFI_AP);
+      WiFi.mode(WIFI_AP);
 
-        delay(100);
+      delay(300);
 
-        WiFi.softAP(AP_NAME, AP_PASS);
+      WiFi.softAP(AP_NAME, AP_PASS);
 
-        startConfigServer();
+      delay(300);
 
-        return false;
+      startConfigServer();
+
+      return false;
     }
 
     Serial.print(".");
-    delay(20);
-}
+    delay(500);
+  }
 
   Serial.println();
   Serial.println("===== WIFI CONNECTED =====");
   Serial.print("STA IP : ");
   Serial.println(WiFi.localIP());
 
+  WiFi.setSleep(false);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);
+
   Serial.print("AP IP  : ");
   Serial.println(WiFi.softAPIP());
 
-  // Stop the WiFi configuration server
-  server.stop();
-  delay(300);
+  // Start the device control server
+  startDeviceServer();
 
   Serial.println("Device Server Started");
 

@@ -44,6 +44,7 @@ void loop() {
     Serial.println(WiFi.localIP());
     startDeviceServer();
     staIPPrinted = true;
+    
   }
   /*current sensor call*/
     server.handleClient();
