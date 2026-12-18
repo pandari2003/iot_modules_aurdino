@@ -184,6 +184,8 @@ Select the appropriate ESP32 development board and COM port in Arduino IDE.
 
 Compile and upload the firmware to the ESP32.
 
+https://pandari2003.github.io/iot_modules_aurdino//smart_switch_board/samrt_dasboard.html
+
 ### Step 6: Configure WiFi
 
 Connect to the ESP-Setup hotspot and open `http://192.168.4.1` to configure your router connection.
